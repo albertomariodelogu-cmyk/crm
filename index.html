@@ -132,7 +132,7 @@ svg.chart .grid{stroke:var(--line)}
 <script>
 "use strict";
 const SEED = null;
-const APP_VERSION = "1.19";
+const APP_VERSION = "1.20";
 const DB_KEY="crm.db.v1", AUTH_KEY="crm.auth.v1", COLS=["customers","products","orders","activities"];
 const DBX_FILE="/crm-data.json";
 
@@ -415,7 +415,7 @@ function vOrders(app){
 }
 function orderItem(o,inCust){
   const items=o.lines.map(l=>`<div>${prodLabel(l.sku)} <span class="muted">· ${nfq.format(l.qty)} ql · ${eur(lineNet(l))}/ql</span></div>`).join("");
-  return `<a class="item${o.planned?" planned":""}" href="#order/${o.id}" style="align-items:flex-start"><div class="grow"><div class="title">${inCust?fDate(o.date):esc(custName(o.customerId))+` <span class="small muted" style="font-weight:400">${fDate(o.date)}</span>`}</div><div class="small" style="margin-top:2px">${items}</div></div><div class="right"><div class="num">${eur(orderTotal(o))}</div>${o.planned?`<div><span class="chip planned">Planned</span></div>`:""}<div>${statusChip(o)} ${inCust?paidChip(o)+(isPaid(o)?"":" "+payChip(o)):payChip(o)}</div></div></a>`;
+  return `<a class="item${o.planned?" planned":""}" href="#order/${o.id}" style="align-items:flex-start"><div class="grow"><div class="title">${inCust?fDate(o.date):esc(custName(o.customerId))+` <span class="small muted" style="font-weight:400">${fDate(o.date)}</span>`}${o.invoiceNo?`<span class="small muted" style="font-weight:400"> · N. ${esc(o.invoiceNo)}</span>`:""}</div><div class="small" style="margin-top:2px">${items}</div></div><div class="right"><div class="num">${eur(orderTotal(o))}</div>${o.planned?`<div><span class="chip planned">Planned</span></div>`:""}<div>${statusChip(o)} ${inCust?paidChip(o)+(isPaid(o)?"":" "+payChip(o)):payChip(o)}</div></div></a>`;
 }
 
 let draft=null;
@@ -658,7 +658,7 @@ function vProducts(app){
   const sm=soldMap();
   const draw=()=>{const q=pQ.toLowerCase();
     const P=live("products").filter(p=>!q||[p.name,p.sku,p.description,p.brand,p.category,p.manufacturer].join(" ").toLowerCase().includes(q)).sort(byPopularity(sm));
-    $("#plist").innerHTML=`<div class="card list">${P.map(p=>`<a class="item" href="#product/${p.id}"><div class="grow"><div class="title" style="white-space:normal">${esc(p.name)}</div><div class="small muted">${[p.sku,oneLine(p.description),p.category].filter(Boolean).map(esc).join(" · ")}</div></div><div class="num">${eur(p.price)}/ql</div></a>`).join("")||`<div class="empty">No products</div>`}</div>`;};
+    $("#plist").innerHTML=`<div class="card list">${P.map(p=>`<a class="item" href="#product/${p.id}"><div class="grow"><div class="title" style="white-space:normal">${prodLabel(p.sku)}</div><div class="small muted">${[p.sku,oneLine(p.description),p.category].filter(Boolean).map(esc).join(" · ")}</div></div><div class="num">${eur(p.price)}/ql</div></a>`).join("")||`<div class="empty">No products</div>`}</div>`;};
   $("#pq").oninput=e=>{pQ=e.target.value;draw()}; draw();
 }
 function vProductView(app,id){
