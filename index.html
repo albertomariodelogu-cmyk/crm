@@ -91,6 +91,7 @@ label.f > input,label.f > select,label.f > textarea{margin-top:3px;font-size:15p
 .kpis.custk{grid-template-columns:repeat(3,minmax(96px,max-content)) 1fr;gap:8px}
 .kpis.custk .kpi.sm{padding:7px 10px}.kpis.custk .kpi.sm .v{font-size:16px}.kpis.custk .kpi.sm .l{font-size:11.5px}
 .kpis.custk .cnotes textarea{resize:vertical}
+.cinfo{cursor:pointer}.cinfo:hover{background:var(--surface2)}.kedit{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 .mdchip{background:var(--surface2);color:var(--red);font-weight:600}.cright{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;flex-shrink:0;max-width:60%}.cright .crest:empty{display:none}
 @media (max-width:600px){.cright{flex-direction:column;align-items:flex-end;flex-shrink:1;max-width:58%}.cright .crest{text-align:right;line-height:1.9}}
 @media (max-width:600px){.kpis.custk{grid-template-columns:repeat(3,1fr)}.kpis.custk .cnotes{grid-column:1 / -1}}
@@ -134,7 +135,7 @@ svg.chart .grid{stroke:var(--line)}
 <script>
 "use strict";
 const SEED = null;
-const APP_VERSION = "1.22";
+const APP_VERSION = "1.23";
 const DB_KEY="crm.db.v1", AUTH_KEY="crm.auth.v1", COLS=["customers","products","orders","activities"];
 const DBX_FILE="/crm-data.json";
 
@@ -570,10 +571,10 @@ function vCustomer(app,id){
   const series=skus.map(s=>({sku:s,name:(prodBySku(s)||{}).name||s,values:months.map(m=>O.filter(o=>!o.planned&&isPaid(o)&&o.date.slice(0,7)===m).reduce((a,o)=>a+o.lines.filter(l=>l.sku===s).reduce((x,l)=>x+(+l.qty||0),0),0))}));
   const year=t.slice(0,4); const yq=O.filter(o=>o.date.startsWith(year)).reduce((s,o)=>s+orderQty(o),0);
   app.innerHTML=`<div class="row"><button class="btn sm" onclick="history.back()">‹ Back</button><h2 class="grow" style="margin:0 0 0 6px">${esc(c.name)}</h2><button class="btn sm" onclick="go('#cedit/${c.id}')">Edit</button></div>
-  <div class="card pad" style="margin-top:12px">
-   <div class="title" style="white-space:normal">${esc(c.company||"")}</div>
+  <div class="card pad cinfo" style="margin-top:12px" onclick="if(!event.target.closest('a'))go('#cedit/${c.id}')" title="Click to edit">
+   <div class="row" style="align-items:flex-start"><div class="title grow" style="white-space:normal">${esc(c.company||c.name)}</div><span class="small muted">✎ Edit</span></div>
    <div class="small muted">${esc([c.address,c.cap,c.city,c.prov].filter(Boolean).join(", "))}${c.km?` · ${esc(c.km)} km / ${esc(c.minutes||"?")} min`:""}</div>
-   ${mc?`<div style="margin-top:8px"><b>${esc(mc.name||"")}</b>${mc.role?` <span class="muted small">(${esc(mc.role)})</span>`:""} ${telLink(mc.phone)} ${mc.phone2?" · "+telLink(mc.phone2):""} ${mc.email?` · <a href="mailto:${esc(mc.email)}">${esc(mc.email)}</a>`:""}</div>`:`<div class="small muted" style="margin-top:8px">No contact person yet</div>`}
+   ${(c.contacts||[]).length?[...c.contacts].sort((a,b)=>(b.id===c.mainContact)-(a.id===c.mainContact)).map(k=>`<div style="margin-top:8px"><b>${esc(k.name||"(no name)")}</b>${k.role?` <span class="muted small">(${esc(k.role)})</span>`:""}${k.id===c.mainContact&&c.contacts.length>1?' <span class="chip green">Main</span>':""} ${k.phone?telLink(k.phone):""}${k.phone2?" · "+telLink(k.phone2):""}${k.email?` · <a href="mailto:${esc(k.email)}">${esc(k.email)}</a>`:""}</div>`).join(""):`<div class="small muted" style="margin-top:8px">No contact person yet</div>`}
   </div>
   <div class="kpis custk">
    <div class="kpi sm"><div class="v">${cy.last?fDate(cy.last):"—"}</div><div class="l">Last order${cy.last?"<br>"+diffDays(t,cy.last)+" d ago":""}</div></div>
@@ -582,22 +583,7 @@ function vCustomer(app,id){
   </div>
   <div class="row wrap" style="margin-bottom:6px"><button class="btn primary" onclick="go('#order/new:${c.id}')">+ New order</button><button class="btn" onclick="go('#order/planned:${c.id}')">+ Planned order</button></div>
   <h3>Monthly quantities (ql)${window.innerWidth<600?", last 12 months":", last 24 months"}</h3><div class="card pad">${O.length?stackedBars(months.map(m=>MONTHS[+m.slice(5)-1]+" "+m.slice(2,4)),withPlanned(withUnpaid(colorSeries(series))).filter((se,i,arr)=>se.values.some(v=>v)||!(se.hatch||se.planned)),"ql",{flags:upFlags}):`<div class="empty">No orders yet</div>`}</div>
-  <h3>Contacts (${(c.contacts||[]).length})</h3><div class="card list">${(c.contacts||[]).map(k=>`<div class="item" style="cursor:default"><div class="grow"><div class="title">${esc(k.name||"(no name)")} ${k.id===c.mainContact?'<span class="chip green">Main contact</span>':""}</div><div class="small muted">${[k.role,k.phone,k.phone2,k.email].filter(Boolean).map(esc).join(" · ")}</div></div>${k.id===c.mainContact?"":`<button class="btn sm" data-main="${k.id}">Make main</button>`}<button class="btn sm" data-ked="${k.id}">Edit</button></div>`).join("")||`<div class="empty">No contacts yet</div>`}</div>
-  <div class="row" style="margin-top:6px"><button class="btn sm" id="addContact">+ Add contact</button></div><div id="kForm"></div>
   <h3>Orders (${O.length})</h3><div class="card list">${O.map(o=>orderItem(o,true)).join("")||`<div class="empty">No orders</div>`}</div>`;
-  const kForm=k=>{
-    const isNewK=!k; k=k||{id:uid("k"),name:"",role:"",phone:"",phone2:"",email:""};
-    $("#kForm").innerHTML=`<div class="card pad" style="margin-top:10px"><div class="grid2"><label class="f">Name<input type="text" id="k_name" value="${esc(k.name)}"></label><label class="f">Role (owner, office…)<input type="text" id="k_role" value="${esc(k.role)}"></label><label class="f">Phone<input type="tel" id="k_phone" value="${esc(k.phone)}"></label><label class="f">Other phone<input type="tel" id="k_phone2" value="${esc(k.phone2)}"></label><label class="f">Email<input type="email" id="k_email" value="${esc(k.email)}"></label></div>
-    <label class="check"><input type="checkbox" id="k_main" ${k.id===c.mainContact||!(c.contacts||[]).length?"checked":""}> Main contact (shown at the top)</label>
-    <div class="row wrap"><button class="btn primary" id="k_save">Save contact</button><button class="btn" onclick="document.getElementById('kForm').innerHTML=''">Cancel</button>${isNewK?"":`<button class="btn danger" id="k_del">Delete</button>`}</div></div>`;
-    $("#kForm").scrollIntoView({block:"nearest"});
-    $("#k_save").onclick=()=>{for(const f of ["name","role","phone","phone2","email"])k[f]=$("#k_"+f).value.trim(); if(!k.name&&!k.phone){toast("Enter a name or phone");return}
-      const cc=byId("customers",id); cc.contacts=(cc.contacts||[]).filter(x=>x.id!==k.id).concat([k]); if($("#k_main").checked||!cc.mainContact)cc.mainContact=k.id; upsert("customers",cc); toast("Contact saved"); render();};
-    if(!isNewK)$("#k_del").onclick=()=>{if(!confirm("Delete this contact?"))return;const cc=byId("customers",id);cc.contacts=cc.contacts.filter(x=>x.id!==k.id);if(cc.mainContact===k.id)cc.mainContact=cc.contacts.length?cc.contacts[0].id:"";upsert("customers",cc);render();};
-  };
-  $("#addContact").onclick=()=>kForm(null);
-  app.querySelectorAll("[data-ked]").forEach(b=>b.onclick=()=>kForm(JSON.parse(JSON.stringify(c.contacts.find(x=>x.id===b.dataset.ked)))));
-  app.querySelectorAll("[data-main]").forEach(b=>b.onclick=()=>{const cc=byId("customers",id);cc.mainContact=b.dataset.main;upsert("customers",cc);toast("Main contact changed");render();});
   let nT=null; $("#c_note_live").oninput=e=>{clearTimeout(nT); $("#nSaved").textContent="· saving…"; nT=setTimeout(()=>{const cc=byId("customers",id); cc.notes=e.target.value; upsert("customers",cc); $("#nSaved").textContent="· saved";},700);};
 }
 function vCustEdit(app,id){
@@ -606,11 +592,19 @@ function vCustEdit(app,id){
   app.innerHTML=`<div class="row"><button class="btn sm" onclick="history.back()">‹ Back</button><h2 class="grow" style="margin:0 0 0 6px">${isNew?"New customer":"Edit "+esc(c.name)}</h2></div>
   <div class="card pad" style="margin-top:12px"><div class="grid2">${F.map(([k,l,ty])=>`<label class="f">${l}<input type="${ty||"text"}" id="c_${k}" value="${esc(c[k]||"")}"></label>`).join("")}</div>
   <label class="f">Notes<textarea id="c_notes">${esc(c.notes||"")}</textarea></label>
-  <div class="small muted" style="margin-bottom:10px">Contact people are managed on the customer's page, under Contacts.</div>
+  <h3 style="margin-top:6px">Contacts</h3><div id="c_kl"></div><button class="btn sm" id="c_kadd" style="margin:8px 0 12px">+ Add contact</button>
   <label class="check"><input type="checkbox" id="c_flagged" ${c.flagged?"checked":""}> Flagged</label>
   <label class="check"><input type="checkbox" id="c_inactive" ${c.inactive?"checked":""}> Inactive (no order reminders)</label>
   <div class="row"><button class="btn primary" id="c_save">Save</button>${isNew?"":`<button class="btn danger" id="c_del">Delete</button>`}</div></div>`;
+  const KF=[["name","Name"],["role","Role (owner, office…)"],["phone","Phone","tel"],["phone2","Other phone","tel"],["email","Email","email"]];
+  c.contacts=c.contacts||[]; if(!c.contacts.length) c.contacts.push({id:uid("k"),name:"",role:"",phone:"",phone2:"",email:""});
+  const kSync=()=>app.querySelectorAll("[data-kid]").forEach(el=>{const k=c.contacts.find(x=>x.id===el.dataset.kid);for(const [f] of KF)k[f]=el.querySelector('[data-f="'+f+'"]').value.trim();if(el.querySelector('input[type=radio]').checked)c.mainContact=k.id;});
+  const kDraw=()=>{if(!c.contacts.some(k=>k.id===c.mainContact))c.mainContact=(c.contacts[0]||{}).id||"";
+    $("#c_kl").innerHTML=c.contacts.map((k,i)=>`<div class="${i?"kedit":""}" data-kid="${k.id}"><div class="grid2">${KF.map(([f,l,ty])=>`<label class="f">${l}<input type="${ty||"text"}" data-f="${f}" value="${esc(k[f]||"")}"></label>`).join("")}</div><div class="row"><label class="check grow" style="margin:0"><input type="radio" name="kmain" ${k.id===c.mainContact?"checked":""}> Main contact</label><button class="btn sm danger" data-kdel="${k.id}">Remove</button></div></div>`).join("")||`<div class="small muted">No contacts</div>`;
+    app.querySelectorAll("[data-kdel]").forEach(b=>b.onclick=()=>{kSync();c.contacts=c.contacts.filter(x=>x.id!==b.dataset.kdel);kDraw();});};
+  kDraw(); $("#c_kadd").onclick=()=>{kSync();c.contacts.push({id:uid("k"),name:"",role:"",phone:"",phone2:"",email:""});kDraw();app.querySelector("[data-kid]:last-child input").focus();};
   $("#c_save").onclick=()=>{
+    kSync(); c.contacts=c.contacts.filter(k=>k.name||k.phone||k.phone2||k.email||k.role); if(!c.contacts.some(k=>k.id===c.mainContact))c.mainContact=(c.contacts[0]||{}).id||"";
     for(const [k] of F) c[k]=$("#c_"+k).value.trim(); c.notes=$("#c_notes").value; c.flagged=$("#c_flagged").checked; c.inactive=$("#c_inactive").checked;
     if(!c.name){toast("Short name is required");return}
     upsert("customers",c); toast("Saved"); if(isNew) history.replaceState(null,"","#customer/"+c.id), render(); else history.back();
