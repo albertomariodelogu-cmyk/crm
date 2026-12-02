@@ -91,6 +91,8 @@ label.f > input,label.f > select,label.f > textarea{margin-top:3px;font-size:15p
 .kpis.custk{grid-template-columns:repeat(3,minmax(96px,max-content)) 1fr;gap:8px}
 .kpis.custk .kpi.sm{padding:7px 10px}.kpis.custk .kpi.sm .v{font-size:16px}.kpis.custk .kpi.sm .l{font-size:11.5px}
 .kpis.custk .cnotes textarea{resize:vertical}
+.mdchip{background:var(--surface2);color:var(--red);font-weight:600}.cright{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;flex-shrink:0;max-width:60%}.cright .crest:empty{display:none}
+@media (max-width:600px){.cright{flex-direction:column;align-items:flex-end;flex-shrink:1;max-width:58%}.cright .crest{text-align:right;line-height:1.9}}
 @media (max-width:600px){.kpis.custk{grid-template-columns:repeat(3,1fr)}.kpis.custk .cnotes{grid-column:1 / -1}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
@@ -132,7 +134,7 @@ svg.chart .grid{stroke:var(--line)}
 <script>
 "use strict";
 const SEED = null;
-const APP_VERSION = "1.21";
+const APP_VERSION = "1.22";
 const DB_KEY="crm.db.v1", AUTH_KEY="crm.auth.v1", COLS=["customers","products","orders","activities"];
 const DBX_FILE="/crm-data.json";
 
@@ -548,7 +550,7 @@ function vCustomers(app){
     const q=cQ.toLowerCase();
     const L=live("customers").filter(c=>!q||[c.name,c.company,c.city,...(c.contacts||[]).map(k=>k.name)].join(" ").toLowerCase().includes(q)).map(c=>({c,cy:custCycle(c.id),u:custUnpaid(c.id)}))
       .sort((a,b)=>byName(a.c.name,b.c.name));
-    $("#clist").innerHTML=`<div class="card list">${L.map(({c,cy,u})=>`<a class="item" href="#customer/${c.id}"><div class="grow"><div class="title">${esc(c.name)}</div><div class="small muted">${esc(c.city||"")}${cy.last?" · last "+fDate(cy.last):" · no orders yet"}${cy.cycle?" · every ~"+cy.cycle+" d":""}</div></div><div class="right">${(()=>{const ub=custUnpaidBrand(c.id),md=ub.Lario.old+ub.Borgo.old;return md>0.005?`<span class="chip" style="background:var(--surface2);color:var(--red);font-weight:600">${eur(md)} unpaid MD</span> `:""})()}${u.over?`<span class="chip red">${eur(u.over)} overdue</span>`:u.tot?`<span class="chip amber">${eur(u.tot)} open</span>`:""}${cy.next&&diffDays(cy.next,t)<=db.settings.alertDays&&diffDays(t,cy.last)<=cy.cycle*3?` <span class="chip blue">order expected</span>`:""}</div></a>`).join("")||`<div class="empty">No customers</div>`}</div>`;
+    $("#clist").innerHTML=`<div class="card list">${L.map(({c,cy,u})=>`<a class="item" href="#customer/${c.id}"><div class="grow"><div class="title">${esc(c.name)}</div><div class="small muted">${esc(c.city||"")}${cy.last?" · last "+fDate(cy.last):" · no orders yet"}${cy.cycle?" · every ~"+cy.cycle+" d":""}</div></div><div class="right cright">${(()=>{const ub=custUnpaidBrand(c.id),md=ub.Lario.old+ub.Borgo.old;return md>0.005?`<span class="chip mdchip">${eur(md)} unpaid MD</span>`:""})()}<span class="crest">${u.over?`<span class="chip red">${eur(u.over)} overdue</span>`:u.tot?`<span class="chip amber">${eur(u.tot)} open</span>`:""}${cy.next&&diffDays(cy.next,t)<=db.settings.alertDays&&diffDays(t,cy.last)<=cy.cycle*3?` <span class="chip blue">order expected</span>`:""}</span></div></a>`).join("")||`<div class="empty">No customers</div>`}</div>`;
   };
   $("#cq").oninput=e=>{cQ=e.target.value;draw()}; draw();
 }
